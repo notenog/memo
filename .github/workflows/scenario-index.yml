@@ -1,0 +1,44 @@
+name: Build scenario index
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "docs/scenario/*.html"
+      - ".github/scripts/build_scenario_index.py"
+  workflow_dispatch:   # Actionsタブから手動実行もできる
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scenario-index
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # 更新日時(git log)のため全履歴を取得
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install beautifulsoup4 pillow
+
+      - run: python .github/scripts/build_scenario_index.py
+
+      - name: Commit index.json and thumbnails
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/scenario/index.json docs/scenario/thumbs
+          if git diff --cached --quiet; then
+            echo "変更なし"
+          else
+            git commit -m "chore: update scenario index [skip ci]"
+            git push
+          fi
