@@ -1,0 +1,51 @@
+{
+  "scenarios": [
+    {
+      "name": "RebelYell.html",
+      "title": "レベルエールを叫べ",
+      "system": "インセイン",
+      "description": "作：trpg839さま",
+      "ratings": [],
+      "image": "https://images.unsplash.com/photo-1530128118208-89f6ce02b37b?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      "updatedAt": "2026-08-05T20:33:07+09:00"
+    },
+    {
+      "name": "Wilmazea.html",
+      "title": "ウィルマゼア急行の一番長い運行記録",
+      "system": "クトゥルフ神話TRPG",
+      "description": "作：宴槻さま",
+      "ratings": [],
+      "image": "thumbs/Wilmazea.webp",
+      "updatedAt": "2026-09-09T15:16:57+09:00"
+    },
+    {
+      "name": "heritage.html",
+      "title": "遺産",
+      "system": "インセイン",
+      "description": "作：河嶋陶一朗さま",
+      "ratings": [],
+      "image": "thumbs/heritage.webp",
+      "updatedAt": "2026-08-13T00:07:41+09:00"
+    },
+    {
+      "name": "inraku.html",
+      "title": "淫楽なる城",
+      "system": "インセイン",
+      "description": "作者：大西洋さま",
+      "ratings": [
+        "R18"
+      ],
+      "image": "https://images.unsplash.com/photo-1529908537380-8f8999f17a39?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NzZ8fGNodXJjaHxlbnwwfHwwfHx8MA%3D%3D",
+      "updatedAt": "2026-10-08T07:35:46+09:00"
+    },
+    {
+      "name": "u_aruiha.html",
+      "title": "U、或いは",
+      "system": "クトゥルフ神話TRPG",
+      "description": "作：宴槻さま",
+      "ratings": [],
+      "image": "thumbs/u_aruiha.webp",
+      "updatedAt": "2026-08-06T15:40:22+09:00"
+    }
+  ]
+}
