@@ -515,28 +515,10 @@ footer {
 })();
 
 (async function() {
-  const REPO = 'notenog/memo';
-  const FOLDER = 'docs/scenario';
-  const GITHUB_PAGES_BASE = 'https://notenog.github.io/memo/scenario';
+  const BASE = 'https://notenog.github.io/memo/scenario';
+  const INDEX_URL = `${BASE}/index.json`;   // GitHub Actions が自動生成
   let allScenarios = [];
   let allSystems = [];
-
-  // 公開リポジトリなのでトークンなしでも読めます。
-  // 保存済みトークンがある場合のみ、レート制限緩和のために使用します。
-  let token = localStorage.getItem('gh_token_list_page');
-  let headers = token ? { Authorization: `token ${token}` } : {};
-
-  // 保存済みトークンが失効していて401になった場合は、トークンなしでやり直す
-  async function ghFetch(url) {
-    let res = await fetch(url, { headers });
-    if (res.status === 401 && token) {
-      localStorage.removeItem('gh_token_list_page');
-      token = null;
-      headers = {};
-      res = await fetch(url, { headers });
-    }
-    return res;
-  }
 
   function systemHue(name) {
     let h = 0;
@@ -544,73 +526,28 @@ footer {
     return h;
   }
 
-  async function fetchUpdatedAt(fileName) {
-    try {
-      const res = await ghFetch(
-        `https://api.github.com/repos/${REPO}/commits?path=${encodeURIComponent(FOLDER + '/' + fileName)}&per_page=1`
-      );
-      if (!res.ok) return null;
-      const commits = await res.json();
-      return commits[0]?.commit?.committer?.date || null;
-    } catch (e) { return null; }
+  // 画像: http(s) / data: はそのまま、相対パスは scenario フォルダ基準にする
+  function resolveImage(src) {
+    if (!src) return null;
+    return /^(https?:|data:|\/\/)/.test(src) ? src : `${BASE}/${src.replace(/^\.?\//, '')}`;
   }
 
   try {
-    const listRes = await ghFetch(`https://api.github.com/repos/${REPO}/contents/${FOLDER}`);
-    if (!listRes.ok) {
-      if (listRes.status === 403) {
-        throw new Error('アクセスが一時的に制限されています。しばらく時間をおいてから再読み込みしてください。');
-      }
-      throw new Error(`シナリオ一覧を取得できませんでした (${listRes.status})`);
-    }
+    const res = await fetch(INDEX_URL, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`シナリオ一覧(index.json)を取得できませんでした (${res.status})`);
+    const data = await res.json();
+    const items = Array.isArray(data) ? data : (data.scenarios || []);
+    if (items.length === 0) throw new Error('シナリオが見つかりません');
 
-    const files = await listRes.json();
-    const htmlFiles = files.filter(f => f.name.endsWith('.html') && f.type === 'file');
-    if (htmlFiles.length === 0) throw new Error('HTMLファイルが見つかりません');
-
-    await Promise.all(htmlFiles.map(async file => {
-      try {
-        const [fileRes, updatedAt] = await Promise.all([
-          fetch(file.download_url),
-          fetchUpdatedAt(file.name)
-        ]);
-        if (!fileRes.ok) return;
-        const html = await fileRes.text();
-
-        const doc = new DOMParser().parseFromString(html, 'text/html');
-        const pageTitle = doc.querySelector('meta[name="scenario-title"]')?.content || file.name.replace('.html', '');
-        const title = doc.querySelector('meta[name="scenario-list-title"]')?.content || pageTitle;
-        const system = (doc.querySelector('meta[name="scenario-genre"]')?.content || 'その他').trim() || 'その他';
-        const description = doc.querySelector('meta[name="scenario-description"]')?.content || '';
-        const ratingRaw = doc.querySelector('meta[name="scenario-rating"]')?.content || '';
-        const ratings = ratingRaw.split(/[,、]/).map(t => t.trim()).filter(t => t);
-
-        // サムネイル: URL指定 > 画像番号指定 > 本文の最初の画像
-        let imageUrl = null;
-        const thumbUrl = doc.querySelector('meta[name="scenario-thumb"]')?.content;
-        const thumbIndex = parseInt(doc.querySelector('meta[name="scenario-thumb-index"]')?.content || '0', 10);
-        const imgs = doc.querySelectorAll('img');
-        if (thumbUrl) {
-          imageUrl = thumbUrl;
-        } else if (thumbIndex > 0 && imgs[thumbIndex - 1]) {
-          imageUrl = imgs[thumbIndex - 1].getAttribute('src');
-        } else if (imgs[0]) {
-          imageUrl = imgs[0].getAttribute('src');
-        }
-
-        allScenarios.push({
-          name: file.name,
-          title,
-          system,
-          description,
-          ratings,
-          url: `${GITHUB_PAGES_BASE}/${file.name}`,
-          image: imageUrl,
-          updatedAt: updatedAt ? new Date(updatedAt).getTime() : 0
-        });
-      } catch (e) {
-        console.error(`Failed to fetch ${file.name}:`, e);
-      }
+    allScenarios = items.map(it => ({
+      name: it.name,
+      title: it.title || it.name.replace('.html', ''),
+      system: (it.system || 'その他').trim() || 'その他',
+      description: it.description || '',
+      ratings: it.ratings || [],
+      url: `${BASE}/${it.name}`,
+      image: resolveImage(it.image),
+      updatedAt: it.updatedAt ? new Date(it.updatedAt).getTime() : 0
     }));
 
     allSystems = Array.from(new Set(allScenarios.map(s => s.system))).sort((a, b) => a.localeCompare(b, 'ja'));
